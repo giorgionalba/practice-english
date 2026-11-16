@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>English Practice</title>
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --ink:#1c1e21; --muted:#6b7280; --accent:#2563eb; --user:#dbeafe; --bot:#fff; --fix:#fef3c7; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#111317; --card:#1a1d23; --ink:#e8eaed; --muted:#9aa0a6; --accent:#60a5fa; --user:#1e3a5f; --bot:#1a1d23; --fix:#3b3320; }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; font:16px/1.5 system-ui, sans-serif; background:var(--bg); color:var(--ink); height:100dvh; display:flex; flex-direction:column; }
+  header { padding:12px 16px; display:flex; gap:12px; align-items:center; justify-content:space-between; border-bottom:1px solid #8884; background:var(--card); }
+  header h1 { font-size:18px; margin:0; }
+  header label { font-size:14px; color:var(--muted); display:flex; align-items:center; gap:6px; }
+  #chat { flex:1; overflow-y:auto; padding:16px; display:flex; flex-direction:column; gap:10px; max-width:760px; width:100%; margin:0 auto; }
+  .msg { padding:10px 14px; border-radius:14px; max-width:85%; white-space:pre-wrap; border:1px solid #8883; }
+  .user { background:var(--user); align-self:flex-end; }
+  .bot { background:var(--bot); align-self:flex-start; }
+  .fix { background:var(--fix); border-radius:10px; padding:8px 10px; margin-top:8px; font-size:15px; }
+  .hint { color:var(--muted); text-align:center; font-size:14px; margin-top:20px; }
+  #files { max-width:760px; width:100%; margin:0 auto; padding:0 16px; display:flex; gap:6px; flex-wrap:wrap; }
+  .chip { font-size:13px; background:var(--card); border:1px solid #8884; border-radius:99px; padding:2px 10px; }
+  .chip button { border:0; background:none; cursor:pointer; color:var(--muted); }
+  form { display:flex; gap:8px; padding:12px 16px; max-width:760px; width:100%; margin:0 auto; }
+  textarea { flex:1; resize:none; padding:10px 12px; border-radius:12px; border:1px solid #8886; background:var(--card); color:var(--ink); font:inherit; }
+  button.btn { border:0; border-radius:12px; padding:0 14px; font-size:18px; cursor:pointer; background:var(--card); border:1px solid #8886; color:var(--ink); }
+  button.send { background:var(--accent); color:#fff; border-color:var(--accent); font-size:15px; }
+  button.rec { background:#dc2626; color:#fff; border-color:#dc2626; }
+  button:disabled { opacity:.5; cursor:default; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🇬🇧 English Practice</h1>
+  <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:flex-end">
+    <label>Voz <select id="voice" style="max-width:190px"></select></label>
+    <label>Velocidad <input type="range" id="rate" min="0.6" max="1.3" step="0.05" value="0.95" style="width:70px"></label>
+    <label><input type="checkbox" id="speak" checked> Leer en voz alta</label>
+  </div>
+</header>
+
+<div id="chat">
+  <div class="hint">Escribí o hablá en inglés. Te respondo y te corrijo.<br>También podés subir un PDF/texto/imagen (📎) y charlar sobre eso.</div>
+</div>
+<div id="files"></div>
+
+<form id="form">
+  <button type="button" class="btn" id="attach" title="Subir archivo">📎</button>
+  <input type="file" id="file" hidden accept=".pdf,.txt,.md,.csv,.json,image/*">
+  <button type="button" class="btn" id="mic" title="Hablar">🎤</button>
+  <button type="button" class="btn" id="cancelMic" title="Cancelar sin enviar" hidden>✕</button>
+  <textarea id="input" rows="1" placeholder="Type or press 🎤 to speak…"></textarea>
+  <button class="btn send" id="send">Enviar</button>
+</form>
+
+<script>
+const chat = document.getElementById("chat");
+const input = document.getElementById("input");
+const sendBtn = document.getElementById("send");
+const micBtn = document.getElementById("mic");
+const cancelBtn = document.getElementById("cancelMic");
+const speakChk = document.getElementById("speak");
+const filesEl = document.getElementById("files");
+const fileInput = document.getElementById("file");
+
+const history = [];       // {role, content}
+const docs = [];          // {id, name}
+
+function add(role, text) {
+  const el = document.createElement("div");
+  el.className = "msg " + role;
+  if (role === "bot") {
+    const [reply, ...rest] = text.split(/\n\s*---\s*\n/);
+    el.append(document.createTextNode(reply.trim()));
+    if (rest.length) {
+      const fix = document.createElement("div");
+      fix.className = "fix";
+      fix.textContent = rest.join("\n").trim();
+      el.append(fix);
+    }
+  } else el.textContent = text;
+  chat.append(el);
+  chat.scrollTop = chat.scrollHeight;
+  return el;
+}
+
+// ---------- text to speech ----------
+const voiceSel = document.getElementById("voice");
+const rateEl = document.getElementById("rate");
+const store = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } },
+                set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
+rateEl.value = store.get("rate") || "0.95";
+rateEl.onchange = () => store.set("rate", rateEl.value);
+
+function scoreVoice(v) {
+  let n = 0;
+  if (/^en[-_](US|GB)/i.test(v.lang)) n += 10; else if (/^en/i.test(v.lang)) n += 5; else return -1;
+  if (/natural|neural|premium|enhanced/i.test(v.name)) n += 30;   // Edge "Natural", macOS Premium/Enhanced
+  if (/google/i.test(v.name)) n += 15;
+  if (/samantha|ava|allison|serena|daniel|aria|jenny|guy/i.test(v.name)) n += 10;
+  if (/novelty|zarvox|bells|whisper|trinoids|bad news|good news|organ|cellos|boing|bubbles|jester|superstar|albert|fred|junior|kathy|ralph|bahh|noticias|campanas|susurro|pitidos|órgano|violonchelos|cuerdas|burbujas|bufón|superestrella|rebote|espectro|zumbido|robot|grandma|grandpa|rocko|reed|sandy|shelley|flo|eddy|wobble/i.test(v.name)) n -= 50;
+  return n;
+}
+function loadVoices() {
+  const voices = speechSynthesis.getVoices().filter(v => scoreVoice(v) >= 0)
+    .sort((a, b) => scoreVoice(b) - scoreVoice(a));
+  if (!voices.length) return;
+  const saved = store.get("voice");
+  voiceSel.innerHTML = "";
+  voices.forEach(v => voiceSel.add(new Option(v.name + " (" + v.lang + ")", v.name)));
+  voiceSel.value = voices.some(v => v.name === saved) ? saved : voices[0].name;
+}
+if ("speechSynthesis" in window) { loadVoices(); speechSynthesis.onvoiceschanged = loadVoices; }
+voiceSel.onchange = () => { store.set("voice", voiceSel.value); speak("Hi! This is how I sound."); };
+
+function speak(text) {
+  if (!speakChk.checked || !("speechSynthesis" in window)) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  const v = speechSynthesis.getVoices().find(v => v.name === voiceSel.value);
+  if (v) { u.voice = v; u.lang = v.lang; } else u.lang = "en-US";
+  u.rate = parseFloat(rateEl.value);
+  speechSynthesis.speak(u);
+}
+
+// ---------- chat ----------
+let busy = false;
+function setBusy(b) {
+  busy = b;
+  sendBtn.disabled = b;
+  if (SR_OK) { micBtn.disabled = b; micBtn.title = b ? "Esperá la respuesta…" : "Hablar"; }
+}
+async function send(text) {
+  text = text.trim();
+  if (!text) return;
+  speechSynthesis.cancel();
+  if (typeof listening !== "undefined" && listening) { cancelled = true; rec.abort(); }
+  document.querySelector(".hint")?.remove();
+  add("user", text);
+  history.push({ role: "user", content: text });
+  input.value = "";
+  setBusy(true);
+  const pending = add("bot", "…");
+  try {
+    const r = await fetch("/api/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ messages: history, docIds: docs.map(d => d.id) }),
+    });
+    const data = await r.json();
+    if (!r.ok) throw new Error(data.error || "Error");
+    history.push({ role: "assistant", content: data.text });
+    pending.remove();
+    add("bot", data.text);
+    speak(data.text.split(/\n\s*---\s*\n/)[0]);
+  } catch (e) {
+    pending.textContent = "⚠️ " + e.message;
+    history.pop();
+  } finally {
+    setBusy(false);
+    input.focus();
+  }
+}
+
+document.getElementById("form").addEventListener("submit", (e) => { e.preventDefault(); send(input.value); });
+input.addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(input.value); }
+});
+
+// ---------- voice input ----------
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+var SR_OK = !!SR;
+let rec = null, listening = false, cancelled = false;
+if (!SR) {
+  micBtn.disabled = true;
+  micBtn.title = "Tu navegador no soporta reconocimiento de voz (usá Chrome o Edge)";
+} else {
+  rec = new SR();
+  rec.lang = "en-US";
+  rec.interimResults = true;
+  rec.continuous = false;
+  let finalText = "";
+  rec.onstart = () => { listening = true; cancelled = false; micBtn.classList.add("rec"); cancelBtn.hidden = false; finalText = ""; speechSynthesis.cancel(); };
+  rec.onresult = (e) => {
+    let interim = "";
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      const t = e.results[i][0].transcript;
+      if (e.results[i].isFinal) finalText += t; else interim += t;
+    }
+    input.value = finalText + interim;
+  };
+  rec.onerror = (e) => { if (e.error !== "no-speech" && e.error !== "aborted") alert("Error de micrófono: " + e.error); };
+  rec.onend = () => {
+    listening = false; micBtn.classList.remove("rec"); cancelBtn.hidden = true;
+    if (cancelled) { input.value = ""; return; }          // cancelado: no se envía nada
+    if (input.value.trim() && !busy) send(input.value);   // auto-send when you stop talking
+  };
+  micBtn.addEventListener("click", () => { if (busy) return; listening ? rec.stop() : rec.start(); });
+  cancelBtn.addEventListener("click", () => { cancelled = true; rec.abort(); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && listening) { cancelled = true; rec.abort(); } });
+}
+
+// ---------- uploads ----------
+document.getElementById("attach").onclick = () => fileInput.click();
+fileInput.onchange = async () => {
+  const f = fileInput.files[0];
+  if (!f) return;
+  const fd = new FormData(); fd.append("file", f);
+  const r = await fetch("/api/upload", { method: "POST", body: fd });
+  const data = await r.json();
+  fileInput.value = "";
+  if (!r.ok) return alert(data.error);
+  docs.push(data); renderFiles();
+};
+function renderFiles() {
+  filesEl.innerHTML = "";
+  docs.forEach((d, i) => {
+    const c = document.createElement("span"); c.className = "chip"; c.textContent = "📄 " + d.name + " ";
+    const x = document.createElement("button"); x.textContent = "✕";
+    x.onclick = async () => { await fetch("/api/upload/" + d.id, { method: "DELETE" }); docs.splice(i, 1); renderFiles(); };
+    c.append(x); filesEl.append(c);
+  });
+}
+</script>
+</body>
+</html>
