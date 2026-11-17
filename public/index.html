@@ -29,15 +29,23 @@
   button.send { background:var(--accent); color:#fff; border-color:var(--accent); font-size:15px; }
   button.rec { background:#dc2626; color:#fff; border-color:#dc2626; }
   button:disabled { opacity:.5; cursor:default; }
+  #login { position:fixed; inset:0; background:var(--bg); display:flex; align-items:center; justify-content:center; z-index:10; }
+  #login[hidden] { display:none; }
+  #loginForm { display:flex; flex-direction:column; gap:10px; width:min(320px,90vw); }
+  #loginForm h2 { margin:0 0 6px; text-align:center; }
+  #loginForm input { padding:10px 12px; border-radius:12px; border:1px solid #8886; background:var(--card); color:var(--ink); font:inherit; }
+  #loginErr { color:#dc2626; min-height:1.4em; text-align:center; font-size:14px; }
 </style>
 </head>
 <body>
 <header>
   <h1>🇬🇧 English Practice</h1>
   <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:flex-end">
+    <label>Modo <select id="mode"><option value="chat">💬 Conversación</option><option value="correct">✏️ Corrección</option></select></label>
     <label>Voz <select id="voice" style="max-width:190px"></select></label>
     <label>Velocidad <input type="range" id="rate" min="0.6" max="1.3" step="0.05" value="0.95" style="width:70px"></label>
     <label><input type="checkbox" id="speak" checked> Leer en voz alta</label>
+    <button type="button" id="logout" class="btn" style="font-size:13px;padding:3px 10px" title="Cerrar sesión">Salir</button>
   </div>
 </header>
 
@@ -45,6 +53,15 @@
   <div class="hint">Escribí o hablá en inglés. Te respondo y te corrijo.<br>También podés subir un PDF/texto/imagen (📎) y charlar sobre eso.</div>
 </div>
 <div id="files"></div>
+
+<div id="login" hidden>
+  <form id="loginForm">
+    <h2>🔒 English Practice</h2>
+    <input id="pw" type="password" placeholder="Clave" autocomplete="current-password" required>
+    <button class="btn send" style="padding:10px 14px">Entrar</button>
+    <div id="loginErr"></div>
+  </form>
+</div>
 
 <form id="form">
   <button type="button" class="btn" id="attach" title="Subir archivo">📎</button>
@@ -66,7 +83,7 @@ const filesEl = document.getElementById("files");
 const fileInput = document.getElementById("file");
 
 const history = [];       // {role, content}
-const docs = [];          // {id, name}
+const docs = [];          // {name, mime, data(base64), size} — kept in the browser, sent with each message
 
 function add(role, text) {
   const el = document.createElement("div");
@@ -88,10 +105,17 @@ function add(role, text) {
 
 // ---------- text to speech ----------
 const voiceSel = document.getElementById("voice");
+const modeSel = document.getElementById("mode");
 const rateEl = document.getElementById("rate");
 const store = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } },
                 set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
 rateEl.value = store.get("rate") || "0.95";
+modeSel.value = store.get("mode") || "chat";
+modeSel.onchange = () => { store.set("mode", modeSel.value); updateHint(); };
+function updateHint() {
+  input.placeholder = modeSel.value === "correct" ? "Decí algo en inglés y te lo corrijo…" : "Type or press 🎤 to speak…";
+}
+updateHint();
 rateEl.onchange = () => store.set("rate", rateEl.value);
 
 function scoreVoice(v) {
@@ -147,10 +171,11 @@ async function send(text) {
     const r = await fetch("/api/chat", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ messages: history, docIds: docs.map(d => d.id) }),
+      body: JSON.stringify({ messages: history, documents: docs.map(({ name, mime, data }) => ({ name, mime, data })), mode: modeSel.value }),
     });
-    const data = await r.json();
-    if (!r.ok) throw new Error(data.error || "Error");
+    if (r.status === 401) { pending.remove(); history.pop(); showLogin(); return; }
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(data.error || "Error " + r.status);
     history.push({ role: "assistant", content: data.text });
     pending.remove();
     add("bot", data.text);
@@ -204,25 +229,49 @@ if (!SR) {
 
 // ---------- uploads ----------
 document.getElementById("attach").onclick = () => fileInput.click();
+const MAX_TOTAL = 3 * 1024 * 1024;
 fileInput.onchange = async () => {
   const f = fileInput.files[0];
-  if (!f) return;
-  const fd = new FormData(); fd.append("file", f);
-  const r = await fetch("/api/upload", { method: "POST", body: fd });
-  const data = await r.json();
   fileInput.value = "";
-  if (!r.ok) return alert(data.error);
-  docs.push(data); renderFiles();
+  if (!f) return;
+  const isText = /^text\//.test(f.type) || /\.(txt|md|csv|json)$/i.test(f.name);
+  const mime = isText ? "text/plain" : f.type;
+  if (!isText && !["application/pdf", "image/png", "image/jpeg", "image/webp", "image/gif"].includes(mime))
+    return alert("Formato no soportado. Usá PDF, TXT, MD, CSV, JSON o imagen.");
+  if (docs.reduce((n, d) => n + d.size, 0) + f.size > MAX_TOTAL)
+    return alert("Archivo muy grande: el total de archivos no puede pasar los 3 MB.");
+  const data = await new Promise((res, rej) => {
+    const fr = new FileReader();
+    fr.onload = () => res(String(fr.result).split(",")[1]);
+    fr.onerror = rej;
+    fr.readAsDataURL(f);
+  });
+  docs.push({ name: f.name, mime, data, size: f.size }); renderFiles();
 };
 function renderFiles() {
   filesEl.innerHTML = "";
   docs.forEach((d, i) => {
     const c = document.createElement("span"); c.className = "chip"; c.textContent = "📄 " + d.name + " ";
     const x = document.createElement("button"); x.textContent = "✕";
-    x.onclick = async () => { await fetch("/api/upload/" + d.id, { method: "DELETE" }); docs.splice(i, 1); renderFiles(); };
+    x.onclick = () => { docs.splice(i, 1); renderFiles(); };
     c.append(x); filesEl.append(c);
   });
 }
+
+// ---------- login ----------
+const loginEl = document.getElementById("login");
+const pwEl = document.getElementById("pw");
+const loginErr = document.getElementById("loginErr");
+function showLogin() { loginEl.hidden = false; pwEl.value = ""; pwEl.focus(); }
+document.getElementById("loginForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  loginErr.textContent = "";
+  const r = await fetch("/api/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ password: pwEl.value }) });
+  const d = await r.json().catch(() => ({}));
+  if (r.ok) { loginEl.hidden = true; input.focus(); } else loginErr.textContent = d.error || "Error";
+});
+document.getElementById("logout").onclick = async () => { await fetch("/api/logout", { method: "POST" }); showLogin(); };
+fetch("/api/me").then((r) => { if (r.status === 401) showLogin(); }).catch(() => {});
 </script>
 </body>
 </html>

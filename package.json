@@ -21,7 +21,6 @@
   "homepage": "https://github.com/giorgionalba/english-test#readme",
   "dependencies": {
     "dotenv": "^18.0.10",
-    "express": "^5.3.0",
-    "multer": "^2.5.0"
+    "express": "^5.3.0"
   }
 }
