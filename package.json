@@ -1,24 +1,41 @@
 {
-  "name": "english-test",
+  "name": "practice-english",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
-  "scripts": {
-    "start": "node server.js",
-    "dev": "node --watch server.js"
+  "private": true,
+  "description": "A simple self-hosted app to practice English: chat by text or voice and get corrected by an AI tutor.",
+  "keywords": [
+    "english",
+    "language-learning",
+    "ai-tutor",
+    "chat",
+    "voice",
+    "speech-recognition",
+    "openrouter",
+    "express",
+    "self-hosted",
+    "spanish-speakers"
+  ],
+  "homepage": "https://github.com/giorgionalba/practice-english#readme",
+  "bugs": {
+    "url": "https://github.com/giorgionalba/practice-english/issues"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/giorgionalba/english-test.git"
+    "url": "git+https://github.com/giorgionalba/practice-english.git"
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
+  "license": "MIT",
+  "author": "giorgionalba",
   "type": "module",
-  "bugs": {
-    "url": "https://github.com/giorgionalba/english-test/issues"
+  "main": "server.js",
+  "engines": {
+    "node": ">=20"
   },
-  "homepage": "https://github.com/giorgionalba/english-test#readme",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "test": "node --test",
+    "check": "node test/check-syntax.js"
+  },
   "dependencies": {
     "dotenv": "^18.0.10",
     "express": "^5.3.0"

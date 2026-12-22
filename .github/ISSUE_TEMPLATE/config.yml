@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Security vulnerability / Vulnerabilidad de seguridad
+    url: https://github.com/giorgionalba/practice-english/security/advisories/new
+    about: Report it privately, not in a public issue. / Informala en privado, no en un issue público.

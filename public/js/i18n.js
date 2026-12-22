@@ -1,0 +1,131 @@
+import { settings } from "./store.js";
+
+const es = {
+  password: "Clave", enter: "Entrar", entering: "Entrando…", otherLang: "English",
+  mode: "Modo", modeChat: "Conversación", modeCorrect: "Corrección",
+  new: "Nueva", newLong: "Nueva conversación", notebook: "Cuaderno", settings: "Ajustes",
+  conversation: "Conversación", message: "Mensaje",
+  phChat: "Escribí o hablá en inglés", phCorrect: "Escribí una oración en inglés", phListening: "Hablá en inglés…",
+  attach: "Adjuntar archivos", mic: "Hablar", micStop: "Terminar y enviar", micCancel: "Cancelar sin enviar",
+  send: "Enviar", stop: "Detener la respuesta", listening: "Escuchando. Se envía cuando dejás de hablar.",
+  drop: "Soltá los archivos acá", removeFile: "Quitar {name}", toEnd: "Ir al final",
+  emptyChat: "Escribí o hablá en inglés. Te respondo y te marco los errores.",
+  emptyChatFiles: "También podés adjuntar un PDF, un texto o una imagen y conversar sobre eso.",
+  emptyCorrect: "Escribí o decí una oración en inglés y te la corrijo.",
+  emptyCorrectFiles: "Acá no hay charla: solo la corrección y el porqué.",
+  startChat: "Para empezar", startCorrect: "Probá con una de estas, tienen errores",
+  listen: "Escuchar", listenReply: "Escuchar la respuesta", listenBetter: "Escuchar la versión corregida", stopListening: "Parar",
+  better: "Corregido", translated: "En inglés se dice", natural: "Más natural:", correct: "Está bien, no hay nada que corregir.", wellDone: "Muy bien",
+  truncated: "La respuesta quedó cortada porque era muy larga.", stopped: "Detuviste la respuesta.",
+  thinking: "Esperando la respuesta", notSent: "No se envió.",
+  retry: "Reintentar", edit: "Editar", undo: "Deshacer", close: "Cerrar", dismiss: "Cerrar aviso",
+  sLang: "Idioma de la app", sExplain: "Explicar los errores en", sSpeak: "Leer las respuestas en voz alta",
+  sVoice: "Voz", sRate: "Velocidad", sTest: "Probar la voz", sNoVoices: "No hay voces en inglés en este dispositivo",
+  sNoSpeech: "Este navegador no puede leer en voz alta.",
+  sMicNote: "Cuando dictás, el navegador puede mandar el audio a su fabricante para transcribirlo (Chrome, a Google). Esta app recibe solo el texto.",
+  sNoMic: "Este navegador no tiene dictado. Probá con Chrome, Edge o Safari.",
+  sData: "La conversación y el cuaderno se guardan solo en este navegador. Los archivos adjuntos no se guardan.",
+  logout: "Salir",
+  outTitle: "Salir", outText: "Si la computadora es compartida, dejá todo borrado.",
+  outConversation: "Borrar la conversación de este navegador", outNotebook: "Borrar también el cuaderno", cancel: "Cancelar",
+  outFailed: "No se pudo cerrar la sesión en el servidor. Revisá la conexión y volvé a salir.",
+  nbCount: "{n} correcciones", nbOne: "1 corrección", nbEmpty: "Todavía no hay correcciones. Cada error que te marque se guarda acá para repasar.",
+  nbExport: "Exportar CSV (Anki)", nbClear: "Borrar todo", nbDelete: "Borrar esta corrección", nbMore: "Ver más",
+  nbDeleted: "Corrección borrada.", nbCleared: "Cuaderno vacío.", newDone: "Empezaste una conversación nueva.",
+  csv: ["Original", "Corregido", "Nota", "Fecha"],
+  fType: "No se puede usar {name}. Sirven PDF, TXT, MD, CSV, JSON e imágenes.",
+  fSize: "{name} no entra: los archivos pueden sumar hasta 3 MB en total.",
+  fCount: "Se pueden adjuntar hasta 5 archivos.", fRead: "No se pudo leer {name}.", fEmpty: "{name} está vacío.",
+  err_auth: "Se cerró tu sesión. Entrá de nuevo; tu mensaje sigue en el campo de texto.",
+  err_bad_password: "Esa clave no es correcta.",
+  err_too_many_attempts: "Demasiados intentos. Esperá unos minutos y probá de nuevo.",
+  err_rate_limited: "Hay demasiados pedidos seguidos. Esperá un momento y reintentá.",
+  err_bad_request: "El servidor no aceptó el mensaje. Probá acortarlo o quitar los adjuntos.",
+  err_too_large: "El mensaje o los adjuntos son muy grandes. Quitá algún archivo y reintentá.",
+  err_not_configured: "Al servidor le falta configuración. Quien lo instaló tiene que revisar APP_PASSWORD y OPENROUTER_API_KEY.",
+  err_upstream: "El modelo no respondió bien. Reintentá en unos segundos.",
+  err_timeout: "El modelo tardó demasiado. Reintentá.",
+  err_network: "Se cortó la conexión. Revisá internet y reintentá.",
+  tooLong: "El mensaje tiene {n} caracteres y el máximo es 4000. Acortalo para enviarlo.",
+  mic_denied: "El micrófono está bloqueado. Dale permiso a este sitio en el navegador.",
+  mic_missing: "No se encontró un micrófono.", mic_network: "El dictado necesita conexión a internet.",
+  mic_silence: "No se escuchó nada. Probá de nuevo.", mic_other: "Falló el dictado. Probá de nuevo o escribí el mensaje.",
+};
+
+const en = {
+  password: "Password", enter: "Enter", entering: "Entering…", otherLang: "Español",
+  mode: "Mode", modeChat: "Conversation", modeCorrect: "Correction",
+  new: "New", newLong: "New conversation", notebook: "Notebook", settings: "Settings",
+  conversation: "Conversation", message: "Message",
+  phChat: "Write or speak in English", phCorrect: "Write a sentence in English", phListening: "Speak in English…",
+  attach: "Attach files", mic: "Speak", micStop: "Finish and send", micCancel: "Cancel without sending",
+  send: "Send", stop: "Stop the reply", listening: "Listening. It sends when you stop talking.",
+  drop: "Drop the files here", removeFile: "Remove {name}", toEnd: "Go to the end",
+  emptyChat: "Write or speak in English. I reply and mark your mistakes.",
+  emptyChatFiles: "You can also attach a PDF, a text file or an image and talk about it.",
+  emptyCorrect: "Write or say a sentence in English and I correct it.",
+  emptyCorrectFiles: "No conversation here: just the correction and the reason.",
+  startChat: "To get started", startCorrect: "Try one of these, they have mistakes",
+  listen: "Listen", listenReply: "Listen to the reply", listenBetter: "Listen to the corrected version", stopListening: "Stop",
+  better: "Corrected", translated: "In English you say", natural: "More natural:", correct: "This is right, nothing to correct.", wellDone: "Well done",
+  truncated: "The reply was cut off because it was too long.", stopped: "You stopped the reply.",
+  thinking: "Waiting for the reply", notSent: "Not sent.",
+  retry: "Try again", edit: "Edit", undo: "Undo", close: "Close", dismiss: "Dismiss",
+  sLang: "App language", sExplain: "Explain mistakes in", sSpeak: "Read replies aloud",
+  sVoice: "Voice", sRate: "Speed", sTest: "Test the voice", sNoVoices: "No English voices on this device",
+  sNoSpeech: "This browser cannot read aloud.",
+  sMicNote: "When you dictate, the browser may send the audio to its maker to transcribe it (Chrome sends it to Google). This app only receives the text.",
+  sNoMic: "This browser has no dictation. Try Chrome, Edge or Safari.",
+  sData: "The conversation and the notebook are stored only in this browser. Attached files are not stored.",
+  logout: "Log out",
+  outTitle: "Log out", outText: "On a shared computer, leave nothing behind.",
+  outConversation: "Delete the conversation from this browser", outNotebook: "Delete the notebook too", cancel: "Cancel",
+  outFailed: "Could not end the session on the server. Check your connection and log out again.",
+  nbCount: "{n} corrections", nbOne: "1 correction", nbEmpty: "No corrections yet. Every mistake I mark is kept here for review.",
+  nbExport: "Export CSV (Anki)", nbClear: "Delete all", nbDelete: "Delete this correction", nbMore: "Show more",
+  nbDeleted: "Correction deleted.", nbCleared: "Notebook emptied.", newDone: "You started a new conversation.",
+  csv: ["Original", "Corrected", "Note", "Date"],
+  fType: "{name} can't be used. PDF, TXT, MD, CSV, JSON and images work.",
+  fSize: "{name} doesn't fit: files can add up to 3 MB in total.",
+  fCount: "You can attach up to 5 files.", fRead: "{name} could not be read.", fEmpty: "{name} is empty.",
+  err_auth: "Your session ended. Log in again; your message is still in the text field.",
+  err_bad_password: "That password is not correct.",
+  err_too_many_attempts: "Too many attempts. Wait a few minutes and try again.",
+  err_rate_limited: "Too many requests in a row. Wait a moment and try again.",
+  err_bad_request: "The server did not accept the message. Try shortening it or removing the attachments.",
+  err_too_large: "The message or its attachments are too large. Remove a file and try again.",
+  err_not_configured: "The server is missing configuration. Whoever installed it should check APP_PASSWORD and OPENROUTER_API_KEY.",
+  err_upstream: "The model did not answer properly. Try again in a few seconds.",
+  err_timeout: "The model took too long. Try again.",
+  err_network: "The connection dropped. Check your internet and try again.",
+  tooLong: "The message has {n} characters and the limit is 4000. Shorten it to send it.",
+  mic_denied: "The microphone is blocked. Allow it for this site in the browser.",
+  mic_missing: "No microphone was found.", mic_network: "Dictation needs an internet connection.",
+  mic_silence: "Nothing was heard. Try again.", mic_other: "Dictation failed. Try again or type the message.",
+};
+
+const dict = { es, en };
+export const LANG_NAMES = { es: "Español", en: "English", pt: "Português", fr: "Français", it: "Italiano", de: "Deutsch" };
+
+export function t(key, vars = {}) {
+  const s = dict[settings.ui][key] ?? es[key] ?? key;
+  return typeof s === "string" ? s.replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? "") : s;
+}
+export const errorText = (code) => (es["err_" + code] ? t("err_" + code) : t("err_upstream"));
+
+const locale = () => (settings.ui === "es" ? "es-AR" : "en");
+export function longDate(time) {
+  const s = new Intl.DateTimeFormat(locale(), { weekday: "long", day: "numeric", month: "long" }).format(time);
+  return s[0].toUpperCase() + s.slice(1);
+}
+
+/** Fills static markup: data-t sets the text, data-t-label the accessible name. */
+export function translatePage() {
+  document.documentElement.lang = settings.ui;
+  for (const el of document.querySelectorAll("[data-t]")) el.textContent = t(el.dataset.t);
+  for (const el of document.querySelectorAll("[data-t-label]")) {
+    const label = t(el.dataset.tLabel);
+    el.setAttribute("aria-label", label);
+    if (el.matches("button")) el.title = label;
+  }
+}

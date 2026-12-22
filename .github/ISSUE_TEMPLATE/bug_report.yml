@@ -1,0 +1,54 @@
+name: Bug report / Informar un error
+description: Something doesn't work as it should. / Algo no funciona como debería.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        You can write in English or Spanish. Remove API keys, passwords and private conversations before posting.
+
+        Podés escribir en español o en inglés. Antes de publicar, sacá claves, contraseñas y conversaciones privadas.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened? / ¿Qué pasó?
+      description: Include what you expected instead. / Contá también qué esperabas que pasara.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce / Pasos para reproducirlo
+      placeholder: |
+        1.
+        2.
+        3.
+    validations:
+      required: true
+  - type: dropdown
+    id: runtime
+    attributes:
+      label: How do you run it? / ¿Cómo la usás?
+      options:
+        - Node
+        - Docker
+        - Vercel
+        - Other / Otro
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Browser and system / Navegador y sistema
+      placeholder: Chrome, Windows 11
+  - type: input
+    id: model
+    attributes:
+      label: Model / Modelo
+      description: Only if you changed `MODEL`. / Solo si cambiaste `MODEL`.
+  - type: textarea
+    id: logs
+    attributes:
+      label: Server log / Registro del servidor
+      description: Check it for private data first. / Revisá que no tenga datos privados.
+      render: text

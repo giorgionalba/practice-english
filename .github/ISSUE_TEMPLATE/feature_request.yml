@@ -1,0 +1,22 @@
+name: Feature request / Proponer una mejora
+description: Suggest a change. / Sugerí un cambio.
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do? / ¿Qué querés hacer?
+      description: Describe the problem before the solution. English or Spanish is fine. / Contá el problema antes que la solución, en español o en inglés.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What would you change? / ¿Qué cambiarías?
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives / Alternativas
+      description: Other ways you considered or use today. / Otras opciones que pensaste o que usás hoy.

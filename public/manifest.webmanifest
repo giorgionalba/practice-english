@@ -1,0 +1,16 @@
+{
+  "name": "Practice English",
+  "short_name": "English",
+  "description": "Practicá inglés por texto o por voz y mirá tus errores corregidos sobre lo que escribiste.",
+  "id": "/",
+  "start_url": "/",
+  "display": "standalone",
+  "lang": "es",
+  "background_color": "#1f57a4",
+  "theme_color": "#1f57a4",
+  "icons": [
+    { "src": "/img/icon.svg", "sizes": "any", "type": "image/svg+xml" },
+    { "src": "/img/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/img/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

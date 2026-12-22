@@ -2,276 +2,149 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>English Practice</title>
-<style>
-  :root { --bg:#f6f7f9; --card:#fff; --ink:#1c1e21; --muted:#6b7280; --accent:#2563eb; --user:#dbeafe; --bot:#fff; --fix:#fef3c7; }
-  @media (prefers-color-scheme: dark) {
-    :root { --bg:#111317; --card:#1a1d23; --ink:#e8eaed; --muted:#9aa0a6; --accent:#60a5fa; --user:#1e3a5f; --bot:#1a1d23; --fix:#3b3320; }
-  }
-  * { box-sizing: border-box; }
-  body { margin:0; font:16px/1.5 system-ui, sans-serif; background:var(--bg); color:var(--ink); height:100dvh; display:flex; flex-direction:column; }
-  header { padding:12px 16px; display:flex; gap:12px; align-items:center; justify-content:space-between; border-bottom:1px solid #8884; background:var(--card); }
-  header h1 { font-size:18px; margin:0; }
-  header label { font-size:14px; color:var(--muted); display:flex; align-items:center; gap:6px; }
-  #chat { flex:1; overflow-y:auto; padding:16px; display:flex; flex-direction:column; gap:10px; max-width:760px; width:100%; margin:0 auto; }
-  .msg { padding:10px 14px; border-radius:14px; max-width:85%; white-space:pre-wrap; border:1px solid #8883; }
-  .user { background:var(--user); align-self:flex-end; }
-  .bot { background:var(--bot); align-self:flex-start; }
-  .fix { background:var(--fix); border-radius:10px; padding:8px 10px; margin-top:8px; font-size:15px; }
-  .hint { color:var(--muted); text-align:center; font-size:14px; margin-top:20px; }
-  #files { max-width:760px; width:100%; margin:0 auto; padding:0 16px; display:flex; gap:6px; flex-wrap:wrap; }
-  .chip { font-size:13px; background:var(--card); border:1px solid #8884; border-radius:99px; padding:2px 10px; }
-  .chip button { border:0; background:none; cursor:pointer; color:var(--muted); }
-  form { display:flex; gap:8px; padding:12px 16px; max-width:760px; width:100%; margin:0 auto; }
-  textarea { flex:1; resize:none; padding:10px 12px; border-radius:12px; border:1px solid #8886; background:var(--card); color:var(--ink); font:inherit; }
-  button.btn { border:0; border-radius:12px; padding:0 14px; font-size:18px; cursor:pointer; background:var(--card); border:1px solid #8886; color:var(--ink); }
-  button.send { background:var(--accent); color:#fff; border-color:var(--accent); font-size:15px; }
-  button.rec { background:#dc2626; color:#fff; border-color:#dc2626; }
-  button:disabled { opacity:.5; cursor:default; }
-  #login { position:fixed; inset:0; background:var(--bg); display:flex; align-items:center; justify-content:center; z-index:10; }
-  #login[hidden] { display:none; }
-  #loginForm { display:flex; flex-direction:column; gap:10px; width:min(320px,90vw); }
-  #loginForm h2 { margin:0 0 6px; text-align:center; }
-  #loginForm input { padding:10px 12px; border-radius:12px; border:1px solid #8886; background:var(--card); color:var(--ink); font:inherit; }
-  #loginErr { color:#dc2626; min-height:1.4em; text-align:center; font-size:14px; }
-</style>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<title>Practice English</title>
+<meta name="description" content="Practicá inglés por texto o por voz y mirá tus errores corregidos sobre lo que escribiste.">
+<meta name="theme-color" content="#1f57a4" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#143868" media="(prefers-color-scheme: dark)">
+<meta name="color-scheme" content="light dark">
+<meta name="robots" content="noindex">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Practice English">
+<meta property="og:description" content="Practicá inglés por texto o por voz y mirá tus errores corregidos sobre lo que escribiste.">
+<link rel="icon" href="/img/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/img/icon-180.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="preload" href="/fonts/rosario.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/playwrite-ar.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/app.css">
+<link rel="modulepreload" href="/js/store.js">
+<link rel="modulepreload" href="/js/i18n.js">
+<link rel="modulepreload" href="/js/text.js">
+<link rel="modulepreload" href="/js/view.js">
+<link rel="modulepreload" href="/js/speech.js">
+<link rel="modulepreload" href="/js/files.js">
+<link rel="modulepreload" href="/js/api.js">
+<link rel="modulepreload" href="/js/dom.js">
+<script type="module" src="/js/main.js"></script>
 </head>
 <body>
-<header>
-  <h1>🇬🇧 English Practice</h1>
-  <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:flex-end">
-    <label>Modo <select id="mode"><option value="chat">💬 Conversación</option><option value="correct">✏️ Corrección</option></select></label>
-    <label>Voz <select id="voice" style="max-width:190px"></select></label>
-    <label>Velocidad <input type="range" id="rate" min="0.6" max="1.3" step="0.05" value="0.95" style="width:70px"></label>
-    <label><input type="checkbox" id="speak" checked> Leer en voz alta</label>
-    <button type="button" id="logout" class="btn" style="font-size:13px;padding:3px 10px" title="Cerrar sesión">Salir</button>
-  </div>
-</header>
+<svg width="0" height="0" class="sprite" aria-hidden="true">
+  <symbol id="i-notebook" viewBox="0 0 24 24"><path d="M6 3.5h12.5v17H6zM9.5 3.5v17M4 7.5h3M4 12h3M4 16.5h3M12.5 8h3.5"/></symbol>
+  <symbol id="i-new" viewBox="0 0 24 24"><path d="M18.5 11V3.5h-13v17H12M8.5 8h7M8.5 12H12M18 15v6M15 18h6"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 7h8M18 7h2M4 17h2M12 17h8"/><circle cx="15" cy="7" r="2.7"/><circle cx="9" cy="17" r="2.7"/></symbol>
+  <symbol id="i-attach" viewBox="0 0 24 24"><path d="M19.5 11.5 12 19a4.6 4.6 0 0 1-6.5-6.5l8-8a3.1 3.1 0 0 1 4.4 4.4l-7.9 7.9a1.5 1.5 0 0 1-2.2-2.2l7-7"/></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3.5"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="M12 19.5V5M6 11l6-6 6 6"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" fill="currentColor"/></symbol>
+  <symbol id="i-listen" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/></symbol>
+  <symbol id="i-retry" viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.2-5.1L19 9M19 4.5V9h-4.5"/></symbol>
+  <symbol id="i-pencil" viewBox="0 0 24 24"><path d="m4.5 19.5 1-4.5L16 4.5l3.5 3.5L9 18.5zM13.5 7l3.5 3.5"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4 21 19.5H3zM12 10v4.5M12 17v.2"/></symbol>
+  <symbol id="i-tick" viewBox="0 0 24 24"><path d="M4 13.5c1.8 1.2 3.3 3 4.5 5.5C11 12.5 14.8 7.5 20.5 4" pathLength="1"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M5 7h14M9.5 7V4.5h5V7M7 7l.8 12.5h8.4L17 7M10.5 10.5v5.5M13.5 10.5v5.5"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M6 3.5h8l4 4v13H6zM14 3.5v4h4"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></symbol>
+</svg>
 
-<div id="chat">
-  <div class="hint">Escribí o hablá en inglés. Te respondo y te corrijo.<br>También podés subir un PDF/texto/imagen (📎) y charlar sobre eso.</div>
-</div>
-<div id="files"></div>
+<div id="app" hidden>
+  <header class="strip paper-web">
+    <h1 class="etiqueta">Practice English</h1>
+    <fieldset class="tabs">
+      <legend class="sr" data-t="mode">Modo</legend>
+      <label><input type="radio" name="mode" value="chat"><span data-t="modeChat">Conversación</span></label>
+      <label><input type="radio" name="mode" value="correct"><span data-t="modeCorrect">Corrección</span></label>
+    </fieldset>
+    <nav class="tools">
+      <button type="button" id="newChat" data-t-label="newLong"><svg class="icon" aria-hidden="true"><use href="#i-new"/></svg><span data-t="new">Nueva</span></button>
+      <button type="button" id="openNotebook" data-t-label="notebook"><svg class="icon" aria-hidden="true"><use href="#i-notebook"/></svg><span data-t="notebook">Cuaderno</span></button>
+      <button type="button" id="openSettings" data-t-label="settings"><svg class="icon" aria-hidden="true"><use href="#i-settings"/></svg><span data-t="settings">Ajustes</span></button>
+    </nav>
+  </header>
 
-<div id="login" hidden>
-  <form id="loginForm">
-    <h2>🔒 English Practice</h2>
-    <input id="pw" type="password" placeholder="Clave" autocomplete="current-password" required>
-    <button class="btn send" style="padding:10px 14px">Entrar</button>
-    <div id="loginErr"></div>
+  <main id="page" tabindex="-1">
+    <div class="sheet">
+      <p id="date" class="date"></p>
+      <div id="empty"></div>
+      <ol id="log" data-t-label="conversation"></ol>
+    </div>
+  </main>
+
+  <form id="composer">
+    <button type="button" id="toEnd" class="to-end" data-t-label="toEnd" hidden><svg class="icon" aria-hidden="true"><use href="#i-down"/></svg></button>
+    <div id="notice" class="notice" hidden><p id="noticeText" role="status"></p><button type="button" id="noticeAction" class="btn"></button><button type="button" id="noticeClose" class="btn only" data-t-label="dismiss"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div>
+    <ul id="files" class="files"></ul>
+    <div class="field">
+      <textarea id="input" rows="1" lang="en" data-t-label="message" enterkeyhint="send" autocomplete="off"></textarea>
+      <button type="button" id="attach" class="btn only" data-t-label="attach"><svg class="icon" aria-hidden="true"><use href="#i-attach"/></svg></button>
+      <button type="button" id="mic" class="btn only" data-t-label="mic"><svg class="icon" aria-hidden="true"><use href="#i-mic"/></svg></button>
+      <button type="button" id="cancelMic" class="btn only" data-t-label="micCancel" hidden><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+      <p id="listening" class="listening" role="status"></p>
+      <button type="submit" id="send" class="btn only main" data-t-label="send"><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg></button>
+      <button type="button" id="stop" class="btn only main" data-t-label="stop" hidden><svg class="icon" aria-hidden="true"><use href="#i-stop"/></svg></button>
+    </div>
+    <input type="file" id="file" hidden multiple accept=".pdf,.txt,.md,.csv,.json,image/*">
   </form>
+  <div id="drop" class="drop" hidden><p data-t="drop">Soltá los archivos acá</p></div>
 </div>
 
-<form id="form">
-  <button type="button" class="btn" id="attach" title="Subir archivo">📎</button>
-  <input type="file" id="file" hidden accept=".pdf,.txt,.md,.csv,.json,image/*">
-  <button type="button" class="btn" id="mic" title="Hablar">🎤</button>
-  <button type="button" class="btn" id="cancelMic" title="Cancelar sin enviar" hidden>✕</button>
-  <textarea id="input" rows="1" placeholder="Type or press 🎤 to speak…"></textarea>
-  <button class="btn send" id="send">Enviar</button>
-</form>
+<div id="cover" class="cover paper-web">
+  <form id="loginForm" class="label" hidden>
+    <h1>Practice English</h1>
+    <label for="password" data-t="password">Clave</label>
+    <input id="password" type="password" autocomplete="current-password" required aria-describedby="loginError">
+    <p id="loginError" class="error" role="alert"></p>
+    <div class="row">
+      <button id="enter" class="btn main" data-t="enter">Entrar</button>
+      <button type="button" id="otherLang" class="btn quiet" data-t="otherLang">English</button>
+    </div>
+  </form>
+  <noscript><p class="label">Esta página necesita JavaScript. / This page needs JavaScript.</p></noscript>
+</div>
 
-<script>
-const chat = document.getElementById("chat");
-const input = document.getElementById("input");
-const sendBtn = document.getElementById("send");
-const micBtn = document.getElementById("mic");
-const cancelBtn = document.getElementById("cancelMic");
-const speakChk = document.getElementById("speak");
-const filesEl = document.getElementById("files");
-const fileInput = document.getElementById("file");
+<dialog id="settings" aria-labelledby="settingsTitle">
+  <div class="bar"><h2 id="settingsTitle" data-t="settings">Ajustes</h2><button type="button" class="btn only" data-close data-t-label="close"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div>
+  <div class="body">
+    <div class="opt"><label for="uiLang" data-t="sLang">Idioma de la app</label><select id="uiLang"></select></div>
+    <div class="opt"><label for="explainIn" data-t="sExplain">Explicar los errores en</label><select id="explainIn"></select></div>
+    <hr>
+    <div id="voiceOptions">
+      <div class="opt check"><label for="speak" data-t="sSpeak">Leer las respuestas en voz alta</label><input type="checkbox" id="speak"></div>
+      <div class="opt"><label for="voice" data-t="sVoice">Voz</label><select id="voice"></select></div>
+      <div class="opt"><label for="rate" data-t="sRate">Velocidad</label><span class="range"><input type="range" id="rate" min="0.6" max="1.3" step="0.05"><output id="rateValue" for="rate"></output></span></div>
+      <button type="button" id="testVoice" class="btn"><svg class="icon" aria-hidden="true"><use href="#i-listen"/></svg><span data-t="sTest">Probar la voz</span></button>
+    </div>
+    <p id="noSpeech" class="hint" data-t="sNoSpeech" hidden></p>
+    <p id="micNote" class="hint" data-t="sMicNote"></p>
+    <hr>
+    <p class="hint" data-t="sData"></p>
+    <button type="button" id="logout" class="btn" data-t="logout">Salir</button>
+  </div>
+</dialog>
 
-const history = [];       // {role, content}
-const docs = [];          // {name, mime, data(base64), size} — kept in the browser, sent with each message
+<dialog id="notebook" class="side" aria-labelledby="notebookTitle">
+  <div class="bar"><h2 id="notebookTitle" data-t="notebook">Cuaderno</h2><button type="button" class="btn only" data-close data-t-label="close"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div>
+  <div class="actions" id="nbActions">
+    <p id="nbCount" role="status"></p>
+    <button type="button" id="nbExport" class="btn"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg><span data-t="nbExport">Exportar CSV (Anki)</span></button>
+    <button type="button" id="nbClear" class="btn" data-t="nbClear">Borrar todo</button>
+  </div>
+  <div class="body squared" id="nbBody"></div>
+  <div id="nbNotice" class="notice" hidden><p id="nbNoticeText" role="status"></p><button type="button" id="nbUndo" class="btn" data-t="undo">Deshacer</button></div>
+</dialog>
 
-function add(role, text) {
-  const el = document.createElement("div");
-  el.className = "msg " + role;
-  if (role === "bot") {
-    const [reply, ...rest] = text.split(/\n\s*---\s*\n/);
-    el.append(document.createTextNode(reply.trim()));
-    if (rest.length) {
-      const fix = document.createElement("div");
-      fix.className = "fix";
-      fix.textContent = rest.join("\n").trim();
-      el.append(fix);
-    }
-  } else el.textContent = text;
-  chat.append(el);
-  chat.scrollTop = chat.scrollHeight;
-  return el;
-}
+<dialog id="leaving" aria-labelledby="leavingTitle">
+  <form id="leavingForm" class="body">
+    <h2 id="leavingTitle" data-t="outTitle">Salir</h2>
+    <p data-t="outText"></p>
+    <div class="opt check"><label for="wipeConversation" data-t="outConversation"></label><input type="checkbox" id="wipeConversation" checked></div>
+    <div class="opt check"><label for="wipeNotebook" data-t="outNotebook"></label><input type="checkbox" id="wipeNotebook"></div>
+    <div class="row"><button class="btn main" data-t="logout">Salir</button><button type="button" class="btn" data-close data-t="cancel">Cancelar</button></div>
+  </form>
+</dialog>
 
-// ---------- text to speech ----------
-const voiceSel = document.getElementById("voice");
-const modeSel = document.getElementById("mode");
-const rateEl = document.getElementById("rate");
-const store = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } },
-                set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
-rateEl.value = store.get("rate") || "0.95";
-modeSel.value = store.get("mode") || "chat";
-modeSel.onchange = () => { store.set("mode", modeSel.value); updateHint(); };
-function updateHint() {
-  input.placeholder = modeSel.value === "correct" ? "Decí algo en inglés y te lo corrijo…" : "Type or press 🎤 to speak…";
-}
-updateHint();
-rateEl.onchange = () => store.set("rate", rateEl.value);
-
-function scoreVoice(v) {
-  let n = 0;
-  if (/^en[-_](US|GB)/i.test(v.lang)) n += 10; else if (/^en/i.test(v.lang)) n += 5; else return -1;
-  if (/natural|neural|premium|enhanced/i.test(v.name)) n += 30;   // Edge "Natural", macOS Premium/Enhanced
-  if (/google/i.test(v.name)) n += 15;
-  if (/samantha|ava|allison|serena|daniel|aria|jenny|guy/i.test(v.name)) n += 10;
-  if (/novelty|zarvox|bells|whisper|trinoids|bad news|good news|organ|cellos|boing|bubbles|jester|superstar|albert|fred|junior|kathy|ralph|bahh|noticias|campanas|susurro|pitidos|órgano|violonchelos|cuerdas|burbujas|bufón|superestrella|rebote|espectro|zumbido|robot|grandma|grandpa|rocko|reed|sandy|shelley|flo|eddy|wobble/i.test(v.name)) n -= 50;
-  return n;
-}
-function loadVoices() {
-  const voices = speechSynthesis.getVoices().filter(v => scoreVoice(v) >= 0)
-    .sort((a, b) => scoreVoice(b) - scoreVoice(a));
-  if (!voices.length) return;
-  const saved = store.get("voice");
-  voiceSel.innerHTML = "";
-  voices.forEach(v => voiceSel.add(new Option(v.name + " (" + v.lang + ")", v.name)));
-  voiceSel.value = voices.some(v => v.name === saved) ? saved : voices[0].name;
-}
-if ("speechSynthesis" in window) { loadVoices(); speechSynthesis.onvoiceschanged = loadVoices; }
-voiceSel.onchange = () => { store.set("voice", voiceSel.value); speak("Hi! This is how I sound."); };
-
-function speak(text) {
-  if (!speakChk.checked || !("speechSynthesis" in window)) return;
-  speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(text);
-  const v = speechSynthesis.getVoices().find(v => v.name === voiceSel.value);
-  if (v) { u.voice = v; u.lang = v.lang; } else u.lang = "en-US";
-  u.rate = parseFloat(rateEl.value);
-  speechSynthesis.speak(u);
-}
-
-// ---------- chat ----------
-let busy = false;
-function setBusy(b) {
-  busy = b;
-  sendBtn.disabled = b;
-  if (SR_OK) { micBtn.disabled = b; micBtn.title = b ? "Esperá la respuesta…" : "Hablar"; }
-}
-async function send(text) {
-  text = text.trim();
-  if (!text) return;
-  speechSynthesis.cancel();
-  if (typeof listening !== "undefined" && listening) { cancelled = true; rec.abort(); }
-  document.querySelector(".hint")?.remove();
-  add("user", text);
-  history.push({ role: "user", content: text });
-  input.value = "";
-  setBusy(true);
-  const pending = add("bot", "…");
-  try {
-    const r = await fetch("/api/chat", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ messages: history, documents: docs.map(({ name, mime, data }) => ({ name, mime, data })), mode: modeSel.value }),
-    });
-    if (r.status === 401) { pending.remove(); history.pop(); showLogin(); return; }
-    const data = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(data.error || "Error " + r.status);
-    history.push({ role: "assistant", content: data.text });
-    pending.remove();
-    add("bot", data.text);
-    speak(data.text.split(/\n\s*---\s*\n/)[0]);
-  } catch (e) {
-    pending.textContent = "⚠️ " + e.message;
-    history.pop();
-  } finally {
-    setBusy(false);
-    input.focus();
-  }
-}
-
-document.getElementById("form").addEventListener("submit", (e) => { e.preventDefault(); send(input.value); });
-input.addEventListener("keydown", (e) => {
-  if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(input.value); }
-});
-
-// ---------- voice input ----------
-const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-var SR_OK = !!SR;
-let rec = null, listening = false, cancelled = false;
-if (!SR) {
-  micBtn.disabled = true;
-  micBtn.title = "Tu navegador no soporta reconocimiento de voz (usá Chrome o Edge)";
-} else {
-  rec = new SR();
-  rec.lang = "en-US";
-  rec.interimResults = true;
-  rec.continuous = false;
-  let finalText = "";
-  rec.onstart = () => { listening = true; cancelled = false; micBtn.classList.add("rec"); cancelBtn.hidden = false; finalText = ""; speechSynthesis.cancel(); };
-  rec.onresult = (e) => {
-    let interim = "";
-    for (let i = e.resultIndex; i < e.results.length; i++) {
-      const t = e.results[i][0].transcript;
-      if (e.results[i].isFinal) finalText += t; else interim += t;
-    }
-    input.value = finalText + interim;
-  };
-  rec.onerror = (e) => { if (e.error !== "no-speech" && e.error !== "aborted") alert("Error de micrófono: " + e.error); };
-  rec.onend = () => {
-    listening = false; micBtn.classList.remove("rec"); cancelBtn.hidden = true;
-    if (cancelled) { input.value = ""; return; }          // cancelado: no se envía nada
-    if (input.value.trim() && !busy) send(input.value);   // auto-send when you stop talking
-  };
-  micBtn.addEventListener("click", () => { if (busy) return; listening ? rec.stop() : rec.start(); });
-  cancelBtn.addEventListener("click", () => { cancelled = true; rec.abort(); });
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && listening) { cancelled = true; rec.abort(); } });
-}
-
-// ---------- uploads ----------
-document.getElementById("attach").onclick = () => fileInput.click();
-const MAX_TOTAL = 3 * 1024 * 1024;
-fileInput.onchange = async () => {
-  const f = fileInput.files[0];
-  fileInput.value = "";
-  if (!f) return;
-  const isText = /^text\//.test(f.type) || /\.(txt|md|csv|json)$/i.test(f.name);
-  const mime = isText ? "text/plain" : f.type;
-  if (!isText && !["application/pdf", "image/png", "image/jpeg", "image/webp", "image/gif"].includes(mime))
-    return alert("Formato no soportado. Usá PDF, TXT, MD, CSV, JSON o imagen.");
-  if (docs.reduce((n, d) => n + d.size, 0) + f.size > MAX_TOTAL)
-    return alert("Archivo muy grande: el total de archivos no puede pasar los 3 MB.");
-  const data = await new Promise((res, rej) => {
-    const fr = new FileReader();
-    fr.onload = () => res(String(fr.result).split(",")[1]);
-    fr.onerror = rej;
-    fr.readAsDataURL(f);
-  });
-  docs.push({ name: f.name, mime, data, size: f.size }); renderFiles();
-};
-function renderFiles() {
-  filesEl.innerHTML = "";
-  docs.forEach((d, i) => {
-    const c = document.createElement("span"); c.className = "chip"; c.textContent = "📄 " + d.name + " ";
-    const x = document.createElement("button"); x.textContent = "✕";
-    x.onclick = () => { docs.splice(i, 1); renderFiles(); };
-    c.append(x); filesEl.append(c);
-  });
-}
-
-// ---------- login ----------
-const loginEl = document.getElementById("login");
-const pwEl = document.getElementById("pw");
-const loginErr = document.getElementById("loginErr");
-function showLogin() { loginEl.hidden = false; pwEl.value = ""; pwEl.focus(); }
-document.getElementById("loginForm").addEventListener("submit", async (e) => {
-  e.preventDefault();
-  loginErr.textContent = "";
-  const r = await fetch("/api/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ password: pwEl.value }) });
-  const d = await r.json().catch(() => ({}));
-  if (r.ok) { loginEl.hidden = true; input.focus(); } else loginErr.textContent = d.error || "Error";
-});
-document.getElementById("logout").onclick = async () => { await fetch("/api/logout", { method: "POST" }); showLogin(); };
-fetch("/api/me").then((r) => { if (r.status === 401) showLogin(); }).catch(() => {});
-</script>
+<div id="announce" class="sr" aria-live="polite"></div>
 </body>
 </html>

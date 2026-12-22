@@ -1,5 +1,10 @@
-node_modules
-.env
-srv.log
-.vercel
+node_modules/
+coverage/
+.vercel/
+
+# Secrets: only the example is committed
 .env*
+!.env.example
+
+*.log
+.DS_Store
