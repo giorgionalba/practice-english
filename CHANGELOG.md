@@ -2,6 +2,12 @@
 
 Notable changes to this project. Versions follow [Semantic Versioning](https://semver.org).
 
+## Unreleased
+
+- Choose who answers in Settings: Ollama or LM Studio (free, local), Groq, Google Gemini, OpenRouter, OpenAI, Anthropic, or another OpenAI-compatible URL.
+- `OPENROUTER_API_KEY` is now optional. Where it is set, it keeps working as before.
+- New `LLM_ALLOWED_URLS` variable for other provider URLs.
+
 ## 1.0.0 - 2026-12-22
 
 First public release.

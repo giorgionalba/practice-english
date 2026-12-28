@@ -21,6 +21,8 @@ These are documented design choices, not vulnerabilities:
 
 - Everyone shares one password. There are no user accounts.
 - Rate limits are kept in memory, so they are best effort on serverless hosts.
-- History and the notebook are stored unencrypted in the browser.
+- History, the notebook and the learner's provider keys are stored unencrypted in the browser.
+- The learner's provider key passes through the server on its way to the provider. It must not be stored or logged there.
+- With `LLM_ALLOWED_URLS=*`, anyone with the password can make the server call any URL.
 
 A way around the password, access to the API key, or a way to run code in someone else's browser is a vulnerability. Please report it.

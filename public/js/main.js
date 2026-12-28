@@ -1,11 +1,12 @@
 import { $, h, icon } from "./dom.js";
 import * as api from "./api.js";
-import { conversation, notebook, onExternalChange, session, setSetting, settings } from "./store.js";
+import { conversation, llm, notebook, onExternalChange, session, setSetting, settings } from "./store.js";
 import { LANG_NAMES, errorText, longDate, t, translatePage } from "./i18n.js";
 import { isRewrite, toCsv } from "./text.js";
 import { emptyPage, markUp, replyTurn, showReading, userTurn } from "./view.js";
 import { canListen, canSpeak, createMic, onSpeaking, startReading, stopSpeaking, toggleReading, unlockSpeech, watchVoices } from "./speech.js";
 import { addFiles, docs } from "./files.js";
+import { connectionFor } from "./llm.js";
 
 const MAX_CHARS = 4000;   // server limits
 const MAX_HISTORY = 24;
@@ -53,6 +54,7 @@ function addUser(msg) {
 function showFailure(msg, view) {
   view.fail(msg.failed === "stopped" ? t("stopped") : errorText(msg.failed), {
     onRetry: () => { if (run) return; dropMessage(msg, view); send(msg.text); },
+    onSettings: /^(llm_|not_configured)/.test(msg.failed) && msg.failed !== "llm_pdf" && openSettings,
     onEdit: () => { if (run) return; dropMessage(msg, view); setInput([input.value.trim(), msg.text].filter(Boolean).join("\n")); input.focus(); },
   });
 }
@@ -129,8 +131,11 @@ async function send(raw) {
     follow();
   };
   try {
+    const connection = connectionFor(llm.load(), await getProviders());
+    if (mine.dropped) return;
+    if (!connection.ready) throw new api.ApiError("llm_setup");
     const { truncated } = await api.chat(
-      { messages, documents: docs.map(({ name, mime, data }) => ({ name, mime, data })), mode, explainIn },
+      { llm: connection.llm, messages, documents: docs.map(({ name, mime, data }) => ({ name, mime, data })), mode, explainIn },
       { signal: mine.ctrl.signal, onDelta(delta) { all += delta; frame ||= requestAnimationFrame(draw); } },
     );
     cancelAnimationFrame(frame);
@@ -354,7 +359,48 @@ function drawVoices(voices = voiceList) {
   select.replaceChildren(...(voices.length ? voices.map((v) => new Option(`${v.name} (${v.lang})`, v.name)) : [new Option(t("sNoVoices"), "")]));
   if (voices.some((v) => v.name === settings.voice)) select.value = settings.voice;
 }
-$("openSettings").onclick = () => $("settings").showModal();
+$("openSettings").onclick = openSettings;
+function openSettings() {
+  getProviders().catch(() => {}); // sending a message reports the problem
+  $("settings").showModal();
+}
+
+// ---------- AI provider ----------
+let providers = null, asking = null;
+/** What the server offers. Asked once; after a failure, asked again the next time. */
+function getProviders() {
+  return (asking ??= api.llmInfo().then((info) => { providers = info; drawProvider(); return info; }, (e) => { asking = null; throw e; }));
+}
+function drawProvider() {
+  $("llmOptions").hidden = !providers;
+  if (!providers) return;
+  const saved = llm.load(), { id } = connectionFor(saved, providers);
+  const preset = providers.presets.find((p) => p.id === id), mine = saved.options[id] ?? {};
+  $("llm").replaceChildren(
+    ...(id ? [] : [new Option(t("pChoose"), "")]),
+    ...(providers.server ? [new Option(t("pServer"), "server")] : []),
+    ...providers.presets.map((p) => new Option(`${p.name} (${t("p_" + p.kind)})`, p.id)),
+    new Option(t("pCustom"), "custom"));
+  $("llm").value = id;
+  $("llmUrlRow").hidden = id !== "custom";
+  $("llmModelRow").hidden = $("llmKeyRow").hidden = !id || id === "server";
+  $("llmKeyRow").hidden ||= preset?.kind === "local";
+  $("llmUrl").value = mine.baseUrl ?? "";
+  $("llmModel").value = mine.model ?? "";
+  $("llmModel").placeholder = preset?.model || "";
+  $("llmKey").value = mine.apiKey ?? "";
+  $("llmHint").textContent = t(!id ? "pHintNone" : id === "server" ? "pHintServer" : id === "custom" ? "pHintCustom" : "pHint_" + preset.kind, { model: providers.server?.model, name: preset?.name });
+  $("llmKeyNote").hidden = $("llmKeyRow").hidden;
+  $("llmKeyLink").hidden = !preset?.keyUrl;
+  if (preset?.keyUrl) $("llmKeyLink").href = preset.keyUrl;
+}
+$("llm").onchange = () => { llm.choose($("llm").value); drawProvider(); };
+for (const [field, key] of [["llmUrl", "baseUrl"], ["llmModel", "model"], ["llmKey", "apiKey"]]) {
+  $(field).oninput = () => {
+    llm.choose($("llm").value); // typing in the default provider's fields picks it
+    llm.setOption($("llm").value, key, $(field).value.trim());
+  };
+}
 $("uiLang").onchange = () => setLanguage($("uiLang").value);
 $("explainIn").onchange = () => setSetting("explainIn", $("explainIn").value);
 $("speak").onchange = () => { setSetting("speak", $("speak").checked); if (!settings.speak) stopSpeaking(); };
@@ -373,6 +419,7 @@ function setLanguage(ui) {
   drawMic(mic.listening);
   drawVoices();
   drawRate();
+  drawProvider();
   drawFiles();
   // a reply that is still arriving keeps its element; it is redrawn in the new language next time
   if (run) $("date").textContent = longDate(log[0]?.t || Date.now()); else drawAll();
@@ -399,6 +446,9 @@ function showCover(message = "") {
 function openApp(animate) {
   session.set(true);
   app.hidden = false;
+  getProviders().then((info) => {
+    if (!connectionFor(llm.load(), info).ready) notice(t("err_llm_setup"), { action: t("settings"), fn: openSettings });
+  }, () => {});
   toEnd();
   const cover = $("cover");
   if (animate && !cover.hidden && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
@@ -431,6 +481,7 @@ $("otherLang").onclick = () => setLanguage(settings.ui === "es" ? "en" : "es");
 $("logout").onclick = () => {
   $("wipeConversation").checked = true;
   $("wipeNotebook").checked = false;
+  $("wipeKeys").checked = true;
   $("leaving").showModal();
 };
 $("leavingForm").addEventListener("submit", async (e) => {
@@ -442,6 +493,7 @@ $("leavingForm").addEventListener("submit", async (e) => {
   drawFiles();
   if ($("wipeConversation").checked) resetConversation(); else drawAll();
   if ($("wipeNotebook").checked) { notebook.clear(); $("nbBody").replaceChildren(); }
+  if ($("wipeKeys").checked) { llm.clear(); drawProvider(); }
   $("announce").textContent = "";
   showCover(failed ? t("outFailed") : "");
 });

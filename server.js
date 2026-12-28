@@ -18,7 +18,7 @@ if (runDirectly && !process.env.VERCEL) {
       process.exit(1);
     }
     console.log(`Practice English running on http://localhost:${server.address().port}`);
-    if (!config.apiKey) console.warn("Warning: OPENROUTER_API_KEY is not set, the tutor cannot reply (see .env.example)");
+    if (!config.apiKey) console.log("OPENROUTER_API_KEY is not set: each person chooses an AI provider in Settings (see the README)");
     if (!config.password) console.warn("Warning: APP_PASSWORD is not set, login is blocked until you set it");
   });
 

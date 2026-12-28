@@ -26,6 +26,7 @@
 <link rel="modulepreload" href="/js/files.js">
 <link rel="modulepreload" href="/js/api.js">
 <link rel="modulepreload" href="/js/dom.js">
+<link rel="modulepreload" href="/js/llm.js">
 <script type="module" src="/js/main.js"></script>
 </head>
 <body>
@@ -110,6 +111,15 @@
     <div class="opt"><label for="uiLang" data-t="sLang">Idioma de la app</label><select id="uiLang"></select></div>
     <div class="opt"><label for="explainIn" data-t="sExplain">Explicar los errores en</label><select id="explainIn"></select></div>
     <hr>
+    <div id="llmOptions" hidden>
+      <div class="opt"><label for="llm" data-t="pLabel">Quién responde</label><select id="llm" aria-describedby="llmHint"></select></div>
+      <p id="llmHint" class="hint"></p>
+      <div class="opt" id="llmUrlRow"><label for="llmUrl" data-t="pUrl">URL base</label><input id="llmUrl" type="url" placeholder="http://localhost:8080/v1" autocomplete="off" spellcheck="false" maxlength="500"></div>
+      <div class="opt" id="llmModelRow"><label for="llmModel" data-t="pModel">Modelo</label><input id="llmModel" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="200"></div>
+      <div class="opt" id="llmKeyRow"><label for="llmKey" data-t="pKey">Clave de API</label><input id="llmKey" type="password" autocomplete="off" spellcheck="false" maxlength="1000"></div>
+      <p id="llmKeyNote" class="hint"><span data-t="pKeyNote"></span> <a id="llmKeyLink" target="_blank" rel="noreferrer" data-t="pKeyLink"></a></p>
+      <hr>
+    </div>
     <div id="voiceOptions">
       <div class="opt check"><label for="speak" data-t="sSpeak">Leer las respuestas en voz alta</label><input type="checkbox" id="speak"></div>
       <div class="opt"><label for="voice" data-t="sVoice">Voz</label><select id="voice"></select></div>
@@ -141,6 +151,7 @@
     <p data-t="outText"></p>
     <div class="opt check"><label for="wipeConversation" data-t="outConversation"></label><input type="checkbox" id="wipeConversation" checked></div>
     <div class="opt check"><label for="wipeNotebook" data-t="outNotebook"></label><input type="checkbox" id="wipeNotebook"></div>
+    <div class="opt check"><label for="wipeKeys" data-t="outKeys"></label><input type="checkbox" id="wipeKeys" checked></div>
     <div class="row"><button class="btn main" data-t="logout">Salir</button><button type="button" class="btn" data-close data-t="cancel">Cancelar</button></div>
   </form>
 </dialog>

@@ -19,6 +19,7 @@ const post = (path, body, signal) => request(path, {
 
 export const me = () => request("/api/me");
 export const login = (password) => post("/api/login", { password });
+export const llmInfo = () => request("/api/llm").then((res) => res.json());
 export const logout = () => post("/api/logout");
 
 /** Streams a reply. Calls onDelta(text) per chunk; resolves to { truncated }. */

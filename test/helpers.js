@@ -58,7 +58,7 @@ export async function startChat(t, reply, overrides = {}) {
       body: typeof body === "string" ? body : JSON.stringify(body),
       ...options,
     });
-  return { ...app, chat, cookie, requests };
+  return { ...app, chat, cookie, requests, upstream: baseUrl };
 }
 
 export const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));

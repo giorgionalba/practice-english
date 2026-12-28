@@ -35,6 +35,20 @@ export function setSetting(key, value) {
   write("settings", settings);
 }
 
+/** The learner's AI providers, keys included: { id, options: { [id]: { baseUrl, model, apiKey } } }. */
+export const llm = {
+  load() {
+    const saved = read("llm", {}), isObject = (v) => !!v && typeof v === "object" && !Array.isArray(v);
+    return isObject(saved) ? { ...saved, options: isObject(saved.options) ? saved.options : {} } : { options: {} };
+  },
+  choose(id) { write("llm", { ...this.load(), id }); },
+  setOption(id, key, value) {
+    const saved = this.load();
+    write("llm", { ...saved, options: { ...saved.options, [id]: { ...saved.options[id], [key]: value } } });
+  },
+  clear: () => remove("llm"),
+};
+
 export const session = {
   get: () => read("session", false) === true,
   set: (on) => (on ? write("session", true) : remove("session")),
