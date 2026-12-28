@@ -253,6 +253,7 @@ dialog::backdrop { background: rgb(8 20 44 / .55); }
 .body { padding: 14px 20px max(20px, env(safe-area-inset-bottom)); }
 .opt { display: flex; align-items: center; justify-content: space-between; gap: 4px 16px; min-height: 52px; }
 .opt select { height: 44px; min-width: 0; flex: 0 0 190px; padding: 0 8px; border: 1px solid var(--ink-soft); border-radius: 4px; background: var(--slip); text-overflow: ellipsis; }
+.opt > input:not([type="checkbox"]) { height: 44px; min-width: 0; flex: 0 0 190px; padding: 0 8px; border: 1px solid var(--ink-soft); border-radius: 4px; background: var(--slip); }
 .opt label { flex: 1; }
 .opt.check label { padding: 9px 0; cursor: pointer; }
 .opt.check input { width: 24px; height: 24px; margin: 10px; flex: none; accent-color: var(--main); }
@@ -260,7 +261,8 @@ dialog::backdrop { background: rgb(8 20 44 / .55); }
 .range input { flex: 1; min-width: 0; height: 44px; margin: 0; accent-color: var(--main); }
 .range output { width: 2.8em; text-align: right; font-variant-numeric: lining-nums tabular-nums; }
 .body hr { margin: 14px 0; border: 0; border-top: 1px solid var(--slip-edge); }
-.hint { margin: 12px 0; font-size: 16px; line-height: 23px; color: var(--ink-soft); }
+.hint { overflow-wrap: anywhere; margin: 12px 0; font-size: 16px; line-height: 23px; color: var(--ink-soft); }
+.hint a { color: inherit; }
 #leaving p { margin: 6px 0 10px; }
 #leaving .row { margin-top: 14px; }
 
@@ -290,7 +292,7 @@ dialog.side[open] { display: flex; flex-direction: column; }
   .field textarea { padding: 9px 10px; }
 }
 @media (min-width: 1000px) { .tools button span { display: inline; } }
-@media (max-width: 380px) { .label { padding-inline: 24px; } .opt select, .range { flex-basis: 150px; } }
+@media (max-width: 380px) { .label { padding-inline: 24px; } .opt select, .opt > input:not([type="checkbox"]), .range { flex-basis: 150px; } }
 /* little height left (mobile keyboard, landscape): the tabs give way to the text */
 @media (max-height: 430px) and (max-width: 759px) { .tabs span { height: 36px; } .strip { padding-top: 4px; } .cover { padding-top: 16px; } }
 

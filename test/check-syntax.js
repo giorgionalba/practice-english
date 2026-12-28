@@ -5,7 +5,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
-const files = ["lib", "public", "test"].flatMap((dir) =>
+const files = ["bin", "lib", "public", "test"].flatMap((dir) =>
   readdirSync(path.join(root, dir), { recursive: true })
     .filter((file) => /\.m?js$/.test(file))
     .map((file) => path.join(dir, file)),

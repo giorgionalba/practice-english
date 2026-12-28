@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
+import { createHmac } from "node:crypto";
+import { mkdtempSync, rmSync, statSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import test from "node:test";
 import { loadConfig } from "../lib/config.js";
+import { fillLocalSecrets } from "../lib/local.js";
 import { RateLimiter, clientKey } from "../lib/rate-limit.js";
 import { PASSWORD, assertError, startApp } from "./helpers.js";
 
@@ -110,4 +115,44 @@ test("clientKey groups IPv6 by /64", () => {
   assert.equal(key("2001:db8:1:2::9"), "2001:db8:1:2");
   assert.equal(key("2001:db8::9"), "2001:db8:0:0");
   assert.equal(key(undefined), "unknown");
+});
+
+test("APP_PASSWORD cannot be guessed offline or through /api/me", async (t) => {
+  // What the first version did without a key: the password was the only secret behind the cookie.
+  const forge = (guess) => {
+    const expiry = String(Math.floor(Date.now() / 1000) + 3600);
+    const key = createHmac("sha256", "").update(guess).digest();
+    return `practice_english_session=${expiry}.${createHmac("sha256", key).update(expiry).digest("hex")}`;
+  };
+  const closed = await startApp(t, { apiKey: "", sessionSecret: "" });
+  await assertError(assert, await closed.post("/api/login", { password: PASSWORD }), 500, "not_configured");
+  await assertError(assert, await fetch(`${closed.url}/api/me`, { headers: { Cookie: forge(PASSWORD) } }), 401, "auth");
+
+  const { url, login } = await startApp(t, { apiKey: "", sessionSecret: "random" });
+  const me = (cookie) => fetch(`${url}/api/me`, { headers: { Cookie: cookie } });
+  const good = await login();
+  await assertError(assert, await me(forge(PASSWORD)), 401, "auth");
+  for (let i = 0; i < 29; i++) assert.equal((await me(forge(`guess${i}`))).status, 401);
+  const blocked = await me(forge("one more"));
+  assert.ok(Number(blocked.headers.get("retry-after")) > 0);
+  await assertError(assert, blocked, 429, "too_many_attempts");
+  assert.equal((await me(good)).status, 429, "a right guess looks like a wrong one while blocked");
+  assert.equal((await fetch(`${url}/api/me`)).status, 401, "a visitor without a cookie is not guessing");
+});
+
+test("local runs create a password and a session secret once, in a private file", (t) => {
+  const dir = mkdtempSync(path.join(tmpdir(), "pe-test-"));
+  t.after(() => rmSync(dir, { recursive: true }));
+  const file = path.join(dir, "state", "local.json");
+  const start = (env = {}) => fillLocalSecrets(loadConfig(env), file);
+
+  const first = start();
+  assert.ok(first.password.length >= 12 && first.sessionSecret.length >= 32);
+  assert.deepEqual([start().password, start().sessionSecret], [first.password, first.sessionSecret]);
+  if (process.platform !== "win32") assert.equal(statSync(file).mode & 0o777, 0o600);
+  assert.equal(start({ APP_PASSWORD: "mine" }).password, "mine");
+  assert.equal(start({ SESSION_SECRET: "s" }).sessionSecret, "s");
+  for (const env of [{ VERCEL: "1" }, { HOST: "0.0.0.0" }, { TRUST_PROXY: "1" }]) {
+    assert.deepEqual([start(env).password, start(env).sessionSecret], ["", ""], "deployments must set their own");
+  }
 });

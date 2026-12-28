@@ -203,7 +203,7 @@ test("checks the session before reading the body", { timeout: 5000 }, async (t) 
 });
 
 test("without OPENROUTER_API_KEY the chat is not configured", async (t) => {
-  const { chat } = await startChat(t, ok, { apiKey: "" });
+  const { chat } = await startChat(t, ok, { apiKey: "", sessionSecret: "s" });
   await assertError(assert, await chat(ask()), 500, "not_configured");
 });
 

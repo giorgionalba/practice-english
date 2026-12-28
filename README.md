@@ -6,7 +6,7 @@ A simple, self-hosted web page to practice English: you write or speak, an AI tu
 
 ![A conversation with corrections marked on the learner's message](docs/screenshots/conversation.png)
 
-It is a small Node server and a page in plain HTML, CSS and JavaScript. You bring your own [OpenRouter](https://openrouter.ai) API key and pay OpenRouter for what you use.
+It is a small Node server and a page in plain HTML, CSS and JavaScript. You choose the AI: the Claude, ChatGPT, Google or Grok subscription you already pay for, a free model on your own computer, or an API key.
 
 ## What it does
 
@@ -25,29 +25,60 @@ The tutor is a language model. It can miss mistakes or correct something that wa
 
 ## Quick start
 
-You need [Node.js](https://nodejs.org) 20 or later and an OpenRouter account.
+You need [Node.js](https://nodejs.org) 20 or later. One command downloads the app and starts it:
 
 ```bash
-git clone https://github.com/giorgionalba/practice-english.git
-cd practice-english
-npm install
-cp .env.example .env
+npx github:giorgionalba/practice-english
 ```
 
-1. Create a key at [openrouter.ai/keys](https://openrouter.ai/keys). Set a credit limit on it.
-2. Open `.env` and fill in `OPENROUTER_API_KEY`.
-3. In the same file, choose a password for `APP_PASSWORD`. You will type it to enter the app.
-4. Start the server:
+Open <http://localhost:3000> and enter the password that the terminal shows. It is always the same one. Then choose who answers in **Settings**.
 
-```bash
-npm start
-```
+To change the code, clone it instead: `git clone https://github.com/giorgionalba/practice-english.git`, then `npm install` and `npm start` in the folder. No `.env` is needed.
 
-Open <http://localhost:3000>.
+## Choosing the AI
+
+Each person chooses in **Settings → Who answers**.
+
+### With the subscription you already pay for
+
+No API key. The app starts the provider's official program on your computer, where you are already signed in. Install it, sign in once, and open Settings.
+
+| Subscription | Program | Sign in |
+| --- | --- | --- |
+| Claude | [Claude Code](https://code.claude.com/docs/en/setup) | `claude auth login` |
+| ChatGPT | [Codex CLI](https://developers.openai.com/codex/cli) | `codex login` |
+| Google AI | [Antigravity CLI](https://antigravity.google/download) | `agy login` |
+| Grok | [Grok CLI](https://docs.grok.com/build/overview) | `grok login` |
+| Another one | Any command | See below |
+
+- It counts towards your plan's limits, and your provider's terms apply. Use it only for yourself.
+- It only works with the app on your own computer, not on Vercel, in Docker, or on a server that others can reach.
+- It takes text files, not images or PDFs. ChatGPT's reply appears all at once.
+- The programs run with their tools turned off or denied, in an empty folder.
+- **Another command**: in `.env`, set `LLM_COMMAND=["my-cli", "-p"]`. It gets the whole prompt on standard input and must write only the reply. It runs as is, so turn off its tools yourself.
+
+Gemini CLI is not on the list because Google moved its personal plans to Antigravity CLI in June 2026.
+
+### With a local model or an API
+
+| Provider | Cost | Key | PDFs |
+| --- | --- | --- | --- |
+| [Ollama](https://ollama.com), [LM Studio](https://lmstudio.ai) | Free, on the server's computer | No | No |
+| [Groq](https://console.groq.com/keys), [Google Gemini](https://aistudio.google.com/apikey) | Free tier with limits | Yours | No |
+| [OpenRouter](https://openrouter.ai/keys) | Free models with limits, or paid | Yours | Yes, may be charged |
+| [OpenAI](https://platform.openai.com/api-keys) | Paid | Yours | Yes |
+| [Anthropic](https://platform.claude.com/settings/keys) | Paid | Yours | No |
+| Other | Depends | Optional | Depends |
+
+- **Default**: the server's own OpenRouter key, if it has one. If not, the app asks you to choose, or tries Ollama if no subscription is ready.
+- **Local models** run next to the server, so they work when you run the app on your computer and not on Vercel. Images need a model that accepts them. LM Studio has no suggested model: type the ID it shows.
+- **Long documents** may not fit in a local model's context. In Ollama you can [make it larger](https://docs.ollama.com/context-length).
+- **Other URLs**: for safety, the server only calls the addresses above. Add yours to `LLM_ALLOWED_URLS`.
+- Free tiers and model names change. Type another model ID in Settings if the suggested one stops working.
 
 ## Docker
 
-With the same `.env` file:
+In `.env`, set `APP_PASSWORD` and `SESSION_SECRET` (a long random string, such as the output of `openssl rand -hex 32`). Then:
 
 ```bash
 docker build -t practice-english .
@@ -56,11 +87,13 @@ docker run --rm -p 3000:3000 --env-file .env practice-english
 
 Docker keeps quotes in `--env-file` values as part of the value, so write them without quotes.
 
+Inside the container, `localhost` is the container. To use Ollama on your computer, set `LLM_ALLOWED_URLS=http://host.docker.internal:11434/v1` and enter that URL in Settings, under "Other". On Linux, add `--add-host=host.docker.internal:host-gateway` and make Ollama listen beyond `127.0.0.1` (`OLLAMA_HOST`).
+
 ## Deploy to Vercel
 
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fgiorgionalba%2Fpractice-english&env=OPENROUTER_API_KEY,APP_PASSWORD&envDescription=Your%20OpenRouter%20API%20key%20and%20the%20password%20to%20enter%20the%20app&envLink=https%3A%2F%2Fgithub.com%2Fgiorgionalba%2Fpractice-english%23configuration&project-name=practice-english&repository-name=practice-english)
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fgiorgionalba%2Fpractice-english&env=APP_PASSWORD,SESSION_SECRET&envDescription=The%20password%20to%20enter%20the%20app%2C%20and%20a%20long%20random%20string&envLink=https%3A%2F%2Fgithub.com%2Fgiorgionalba%2Fpractice-english%23configuration&project-name=practice-english&repository-name=practice-english)
 
-The button copies the repository to your account and asks for `OPENROUTER_API_KEY` and `APP_PASSWORD`. If you change a variable later, redeploy for it to take effect.
+The button copies the repository to your account and asks for `APP_PASSWORD` and `SESSION_SECRET`, a long random string. Each person then uses their own provider key. To pay for everyone instead, add `OPENROUTER_API_KEY`. If you change a variable later, redeploy for it to take effect.
 
 ## Configuration
 
@@ -68,19 +101,24 @@ Set these in `.env`, or as environment variables on your host.
 
 | Variable | Required | Default | What it is |
 | --- | --- | --- | --- |
-| `OPENROUTER_API_KEY` | Yes | | Your OpenRouter key. |
-| `APP_PASSWORD` | Yes | | Password to enter the app. Without it, nobody can use the API. |
-| `MODEL` | No | `qwen/qwen3.7-flash` | OpenRouter model ID. |
-| `SESSION_SECRET` | No | | Long random string used to sign the session cookie. |
+| `APP_PASSWORD` | On servers | Created on your computer | Password to enter the app. |
+| `OPENROUTER_API_KEY` | No | | An OpenRouter key shared by everyone who has the password. |
+| `MODEL` | No | `qwen/qwen3.7-flash` | OpenRouter model ID used with that key. |
+| `LLM_ALLOWED_URLS` | No | | Other base URLs the server may call, separated by commas. `*` allows any: use it only if nobody else has the password, because it lets whoever is inside reach your network. |
+| `SESSION_SECRET` | On servers without `OPENROUTER_API_KEY` | Created on your computer | Long random string that signs the session cookie. |
+| `HOST` | No | `127.0.0.1` | Address to listen on. With `0.0.0.0` other devices can connect, and subscriptions are turned off. |
+| `LLM_COMMAND` | No | | Your own command, as a JSON list. `LLM_COMMAND_NAME` is the name shown. |
+| `LOCAL_MODELS` | No | On only when nobody else can connect | `true` or `false`: whether to offer Ollama and LM Studio. |
 | `PORT` | No | `3000` | Port the server listens on. |
 | `TRUST_PROXY` | No | | Set it only behind your own reverse proxy: the number of proxies (usually `1`) or their IPs. Vercel is detected. |
 | `OPENROUTER_BASE_URL` | No | `https://openrouter.ai/api/v1` | API base URL. Useful for testing against a fake server. |
 
 ## Privacy
 
-- **Messages and files** go from your browser to your server, then to OpenRouter, then to the provider that runs the model. Each has its own terms. OpenRouter says it doesn't store prompts or responses unless you opt in or content is flagged as potential child sexual abuse material. See [its data policy](https://openrouter.ai/docs/guides/privacy/data-collection) and [the providers' policies](https://openrouter.ai/docs/guides/privacy/logging).
+- **Messages and files** go from your browser to your server, then to the provider you choose, directly or through its program. With Ollama or LM Studio they stay on the server's computer. Each provider has its own terms, and free tiers may use your messages to improve their models. OpenRouter passes them on to whoever runs the model, and says it doesn't store prompts or responses unless you opt in or content is flagged as potential child sexual abuse material. See [its data policy](https://openrouter.ai/docs/guides/privacy/data-collection) and [the providers' policies](https://openrouter.ai/docs/guides/privacy/logging).
 - **Your voice**: speech recognition is done by the browser, not by this app. Some browsers [send the audio to a web service](https://developer.mozilla.org/en-US/docs/Web/API/SpeechRecognition), usually run by the browser vendor. The resulting text is then sent like any other message.
 - **History and notebook** stay in your browser's `localStorage`. They don't sync between devices, and clearing the site's data deletes them. Anyone who uses the same browser profile can read them.
+- **Your provider key** is stored in your browser's `localStorage`, unencrypted. It goes to the server with each message, only to be passed to the provider. The app doesn't store it or log it. Logging out deletes it unless you uncheck that option.
 - **The server** doesn't store conversations.
 
 Don't upload documents you wouldn't share with those services.
@@ -88,9 +126,10 @@ Don't upload documents you wouldn't share with those services.
 ## Security
 
 - There is one password, shared by everyone who uses the app. There are no user accounts. Choose a long one.
-- Use HTTPS if the app is reachable from outside your computer. Without it, the password and your messages travel in the clear.
+- Use HTTPS if the app is reachable from outside your computer. Without it, the password, your messages and your provider key travel in the clear.
+- Only enter your provider key in a server you trust: it passes through it.
 - Limits on login attempts and requests are kept in memory. They reset when the server restarts, and on serverless hosts such as Vercel each instance counts separately, so treat them as best effort.
-- [Set a credit limit](https://openrouter.ai/docs/api/reference/authentication) on the OpenRouter key. It is what caps your spending if someone gets in.
+- [Set a credit limit](https://openrouter.ai/docs/api/reference/authentication) on the OpenRouter key, if you set one. It is what caps your spending if someone gets in.
 
 To report a vulnerability, see [SECURITY.md](SECURITY.md).
 
@@ -101,6 +140,8 @@ Voice uses the browser's Web Speech API. Speech recognition [doesn't work in som
 The microphone needs your permission and a secure page: HTTPS, or `localhost`. Everything else works by typing.
 
 ## Changing the model
+
+This is about the server's own key. With your own provider, type the model in Settings.
 
 Set `MODEL` to any ID from the [OpenRouter model list](https://openrouter.ai/models) and restart. To use images, choose a model that accepts image input. The prompts expect a specific reply format, so smaller models may follow it less reliably.
 
@@ -115,6 +156,7 @@ Keep the output format: the page looks for the line with `---` that separates th
 ## Project structure
 
 ```text
+bin/           What npx runs
 server.js      Express server, also the entry point on Vercel
 lib/           Server modules, including the prompts
 public/        The page: HTML, CSS, JavaScript and fonts (no build step)
@@ -128,7 +170,11 @@ vercel.json    Vercel settings
 
 | Problem | What to check |
 | --- | --- |
-| The app says it isn't configured | `OPENROUTER_API_KEY` and `APP_PASSWORD` must both be set. Restart, or redeploy on Vercel. |
+| The app says it isn't configured | On a server, `APP_PASSWORD` and `SESSION_SECRET` must be set. Restart, or redeploy on Vercel. |
+| It can't connect to the provider | Ollama or LM Studio must be running on the same computer as the server, with its server started. |
+| The provider rejects the request | The model ID may be wrong or not downloaded, or the model may not take images. |
+| My subscription fails | Try the program in a terminal, for example `claude -p hi`. Update it if it is old. |
+| I forgot the password | The terminal shows it when the app starts. |
 | Too many attempts | Wait a while before trying the password again. |
 | Correct password, but it asks again | Your browser must accept cookies for the site. |
 | The model doesn't answer | Look at the server log. Usual causes: an invalid key, no credit or limit reached, or a wrong `MODEL`. |

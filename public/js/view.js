@@ -45,13 +45,14 @@ export function userTurn(msg) {
       el.prepend(icon("tick"));
       text.after(h("p", { class: "praise" }, t("wellDone")));
     },
-    fail(reason, { onRetry, onEdit }) {
+    fail(reason, { onRetry, onEdit, onSettings }) {
       foot?.remove();
       foot = h("div", { class: "failed" },
         h("p", {}, icon("alert"), h("span", {}, reason)),
         h("div", { class: "row" },
           h("button", { type: "button", class: "btn", onclick: onRetry }, icon("retry"), t("retry")),
-          h("button", { type: "button", class: "btn", onclick: onEdit }, icon("pencil"), t("edit"))));
+          h("button", { type: "button", class: "btn", onclick: onEdit }, icon("pencil"), t("edit")),
+          onSettings && h("button", { type: "button", class: "btn", onclick: onSettings }, icon("settings"), t("settings"))));
       el.append(foot);
     },
     pending() { foot?.remove(); foot = null; },
