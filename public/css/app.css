@@ -261,7 +261,7 @@ dialog::backdrop { background: rgb(8 20 44 / .55); }
 .range input { flex: 1; min-width: 0; height: 44px; margin: 0; accent-color: var(--main); }
 .range output { width: 2.8em; text-align: right; font-variant-numeric: lining-nums tabular-nums; }
 .body hr { margin: 14px 0; border: 0; border-top: 1px solid var(--slip-edge); }
-.hint { margin: 12px 0; font-size: 16px; line-height: 23px; color: var(--ink-soft); }
+.hint { overflow-wrap: anywhere; margin: 12px 0; font-size: 16px; line-height: 23px; color: var(--ink-soft); }
 .hint a { color: inherit; }
 #leaving p { margin: 6px 0 10px; }
 #leaving .row { margin-top: 14px; }

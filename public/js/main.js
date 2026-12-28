@@ -361,35 +361,41 @@ function drawVoices(voices = voiceList) {
 }
 $("openSettings").onclick = openSettings;
 function openSettings() {
+  asking = null; // someone may have just signed in to a CLI in the terminal
   getProviders().catch(() => {}); // sending a message reports the problem
   $("settings").showModal();
 }
 
 // ---------- AI provider ----------
 let providers = null, asking = null;
-/** What the server offers. Asked once; after a failure, asked again the next time. */
+/** What the server offers. Asked once, and again after a failure or when Settings opens. */
 function getProviders() {
-  return (asking ??= api.llmInfo().then((info) => { providers = info; drawProvider(); return info; }, (e) => { asking = null; throw e; }));
+  return (asking ??= api.llmInfo().then((info) => { providers = info; if (!isEditing()) drawProvider(); return info; }, (e) => { asking = null; throw e; }));
 }
+const isEditing = () => $("settings").open && ["llmUrl", "llmModel", "llmKey"].includes(document.activeElement?.id);
+const cliName = (cli) => t(cli.id === "command" ? "pCommand" : "pMine", { name: cli.name }) + (cli.status === "ready" ? "" : ` (${t("p_" + cli.status)})`);
 function drawProvider() {
   $("llmOptions").hidden = !providers;
   if (!providers) return;
   const saved = llm.load(), { id } = connectionFor(saved, providers);
   const preset = providers.presets.find((p) => p.id === id), mine = saved.options[id] ?? {};
+  const cli = providers.clis.find((c) => `cli:${c.id}` === id);
   $("llm").replaceChildren(
     ...(id ? [] : [new Option(t("pChoose"), "")]),
     ...(providers.server ? [new Option(t("pServer"), "server")] : []),
+    ...providers.clis.map((c) => new Option(cliName(c), `cli:${c.id}`)),
     ...providers.presets.map((p) => new Option(`${p.name} (${t("p_" + p.kind)})`, p.id)),
     new Option(t("pCustom"), "custom"));
   $("llm").value = id;
   $("llmUrlRow").hidden = id !== "custom";
-  $("llmModelRow").hidden = $("llmKeyRow").hidden = !id || id === "server";
-  $("llmKeyRow").hidden ||= preset?.kind === "local";
+  $("llmModelRow").hidden = !id || id === "server" || cli?.id === "command";
+  $("llmKeyRow").hidden = !id || id === "server" || !!cli || preset?.kind === "local";
   $("llmUrl").value = mine.baseUrl ?? "";
   $("llmModel").value = mine.model ?? "";
-  $("llmModel").placeholder = preset?.model || "";
+  $("llmModel").placeholder = (preset ?? cli)?.model || (cli ? t("pPlanModel") : "");
   $("llmKey").value = mine.apiKey ?? "";
-  $("llmHint").textContent = t(!id ? "pHintNone" : id === "server" ? "pHintServer" : id === "custom" ? "pHintCustom" : "pHint_" + preset.kind, { model: providers.server?.model, name: preset?.name });
+  $("llmHint").textContent = t(!id ? "pHintNone" : id === "server" ? "pHintServer" : id === "custom" ? "pHintCustom" : cli?.id === "command" ? "pHint_command" : "pHint_" + (cli?.status ?? preset.kind),
+    { model: providers.server?.model, name: (preset ?? cli)?.name, command: cli?.login, url: cli?.url });
   $("llmKeyNote").hidden = $("llmKeyRow").hidden;
   $("llmKeyLink").hidden = !preset?.keyUrl;
   if (preset?.keyUrl) $("llmKeyLink").href = preset.keyUrl;
@@ -399,6 +405,7 @@ for (const [field, key] of [["llmUrl", "baseUrl"], ["llmModel", "model"], ["llmK
   $(field).oninput = () => {
     llm.choose($("llm").value); // typing in the default provider's fields picks it
     llm.setOption($("llm").value, key, $(field).value.trim());
+    if (key === "baseUrl") $("llmKey").value = llm.load().options.custom.apiKey; // cleared with the URL it was for
   };
 }
 $("uiLang").onchange = () => setLanguage($("uiLang").value);

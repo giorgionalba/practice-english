@@ -1,3 +1,5 @@
+import { withOption } from "./llm.js";
+
 // Everything the app remembers lives in this browser, under these keys.
 const PREFIX = "practice-english:";
 const MAX_MESSAGES = 120;
@@ -35,17 +37,14 @@ export function setSetting(key, value) {
   write("settings", settings);
 }
 
-/** The learner's AI providers, keys included: { id, options: { [id]: { baseUrl, model, apiKey } } }. */
+/** The learner's AI providers, keys included: see connectionFor in llm.js. */
 export const llm = {
   load() {
     const saved = read("llm", {}), isObject = (v) => !!v && typeof v === "object" && !Array.isArray(v);
     return isObject(saved) ? { ...saved, options: isObject(saved.options) ? saved.options : {} } : { options: {} };
   },
   choose(id) { write("llm", { ...this.load(), id }); },
-  setOption(id, key, value) {
-    const saved = this.load();
-    write("llm", { ...saved, options: { ...saved.options, [id]: { ...saved.options[id], [key]: value } } });
-  },
+  setOption(id, key, value) { write("llm", withOption(this.load(), id, key, value)); },
   clear: () => remove("llm"),
 };
 

@@ -22,6 +22,8 @@ export async function startApp(t, overrides = {}) {
   const config = {
     ...loadConfig({ APP_PASSWORD: PASSWORD, OPENROUTER_API_KEY: "test-key", OPENROUTER_BASE_URL: "http://127.0.0.1:1" }),
     loginDelayMs: 0,
+    killAfterMs: 100,
+    cliDirs: [], // never the real CLIs of whoever runs the tests
     ...overrides,
   };
   t.mock.method(console, "error", () => {}); // expected failures are logged

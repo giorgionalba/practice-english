@@ -2,6 +2,7 @@
   "name": "practice-english",
   "version": "1.0.0",
   "private": true,
+  "bin": "bin/practice-english.js",
   "description": "A simple self-hosted app to practice English: chat by text or voice and get corrected by an AI tutor.",
   "keywords": [
     "english",

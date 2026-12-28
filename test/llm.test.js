@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { loadConfig } from "../lib/config.js";
 import { resolveConnection } from "../lib/providers.js";
-import { connectionFor } from "../public/js/llm.js";
+import { connectionFor, withOption } from "../public/js/llm.js";
 import { ask, assertError, chunk, readEvents, replyWith, startApp, startChat, startSse } from "./helpers.js";
 
 const KEY = "sk-user-SENTINEL";
@@ -14,7 +14,7 @@ const json = (status, body) => (res) => {
 
 /** App without a server key, whose fake upstream is an allowed URL. `own()` is a chat body that uses it. */
 async function startOwn(t, reply, overrides = {}) {
-  const app = await startChat(t, reply, { apiKey: "", allowedUrls: ["*"], ...overrides });
+  const app = await startChat(t, reply, { apiKey: "", sessionSecret: "s", allowedUrls: ["*"], ...overrides });
   const own = (llm = {}, body = ask()) => ({ ...body, llm: { baseUrl: app.upstream, model: "my-model", ...llm } });
   return { ...app, own };
 }
@@ -171,7 +171,7 @@ test("/api/llm lists the providers, behind the password and without secrets", as
   assert.deepEqual(ids, ["ollama", "lmstudio", "groq", "gemini", "openrouter", "openai", "anthropic"]);
   assert.deepEqual(info.presets.filter((p) => !p.needsKey).map((p) => p.baseUrl), ["http://localhost:11434/v1", "http://localhost:1234/v1"]);
 
-  const onVercel = await startApp(t, { apiKey: "", localModels: false });
+  const onVercel = await startApp(t, { apiKey: "", sessionSecret: "s", localModels: false });
   const other = await (await fetch(`${onVercel.url}/api/llm`, { headers: { Cookie: await onVercel.login() } })).json();
   assert.equal(other.server, null);
   assert.ok(other.presets.every((p) => p.needsKey));
@@ -192,4 +192,27 @@ test("the page chooses: saved provider, then the server, then a free local model
   assert.deepEqual(connectionFor({ ...saved, id: "custom" }, info), { id: "custom", ready: true, llm: { baseUrl: "http://gpu/v1", model: "m", apiKey: "" } });
   assert.equal(connectionFor({ id: "custom" }, info).ready, false);
   assert.equal(connectionFor({ id: "ollama", options: saved.options }, info).llm.apiKey, "", "a key only goes to its own provider");
+});
+
+test("the key of a custom URL is dropped when the URL changes", () => {
+  let saved = withOption({ options: {} }, "custom", "baseUrl", "https://a.test/v1");
+  saved = withOption(saved, "custom", "apiKey", "k");
+  assert.equal(withOption(saved, "custom", "model", "m").options.custom.apiKey, "k");
+  assert.equal(withOption(saved, "custom", "baseUrl", "https://a.test/v1").options.custom.apiKey, "k");
+  assert.equal(withOption(saved, "custom", "baseUrl", "https://b.test/v1").options.custom.apiKey, "");
+});
+
+test("local presets are off on shared servers, and LOCAL_MODELS decides otherwise", () => {
+  const local = (env) => loadConfig(env).localModels;
+  assert.equal(local({}), true);
+  assert.equal(local({ HOST: "0.0.0.0" }), false);
+  assert.equal(local({ TRUST_PROXY: "1" }), false);
+  assert.equal(local({ HOST: "0.0.0.0", LOCAL_MODELS: "true" }), true);
+  assert.equal(local({ LOCAL_MODELS: "false" }), false);
+  assert.equal(local({ VERCEL: "1", LOCAL_MODELS: "true" }), false);
+});
+
+test("Groq models get no reasoning parameters, which some of them reject", () => {
+  const { params } = resolveConnection({ baseUrl: "https://api.groq.com/openai/v1", model: "m" }, loadConfig({}));
+  assert.deepEqual(params, { max_completion_tokens: 2000 });
 });
